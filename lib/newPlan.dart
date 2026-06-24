@@ -11,7 +11,12 @@ const Map<Semester, String> semesterLabels = {
 };
 
 class NewPlan extends StatefulWidget {
-  const NewPlan({super.key});
+  final User user;
+
+  const NewPlan({
+    super.key,
+    required this.user,
+  });
 
   @override
   State<NewPlan> createState() => _NewPlanState();
@@ -23,6 +28,8 @@ class _NewPlanState extends State<NewPlan> {
 
   @override
   Widget build(BuildContext context) {
+    User user = widget.user;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
@@ -69,13 +76,14 @@ class _NewPlanState extends State<NewPlan> {
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   foregroundColor: Theme.of(context).colorScheme.inversePrimary,
                 ),
-              onPressed: () => {
-                replacePage(context, HomePage(title: 'Your Plans'))
+              onPressed: () {
+                user.createPlan(selectedSemester, selectedYear.year);
+                replacePage(context, HomePage(title: 'Your Plans'));
               },
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text("Next"),
+                  Text('Next'),
                   SizedBox(width: 8),
                   Icon(Icons.arrow_forward),
                 ],

@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import 'newPlan.dart';
 import 'util.dart';
 import 'classes.dart';
+import 'databaseInitializer.dart';
+import 'planPage.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await initDatabaseFactory();
+
   runApp(const MyApp());
 }
 
@@ -33,20 +39,20 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late List<Plan> plans;
+  late User user;
+  late Future<void> plansFuture;
 
   @override
   void initState() {
     super.initState();
-    plans = [
-      Plan(Semester.fall, 2025),
-      Plan(Semester.spring, 2026),
-      Plan(Semester.fall, 2026),
-    ];
+    user = User();
+    plansFuture = user.loadPlans();
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     return Scaffold(
         appBar: AppBar(
                   backgroundColor: Theme.of(context).colorScheme.inversePrimary,
@@ -56,24 +62,52 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Expanded(
-                child: ListView.builder(
-                  itemCount: plans.length,
-                  itemBuilder: (context, index) {
-                    return ListTile(
-                      onTap: () => {},
-                      title: Center(child: Text(plans[index].semesterLabel! + ' ' + plans[index].year!.toString())),
-                    );
-                }),
-              )
+              FutureBuilder(future: plansFuture, builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+
+                return Expanded(
+                  child: ListView.builder(
+                    itemCount: user.plans.length,
+                    itemBuilder: (context, index) {
+                      return ListTile(
+                        onTap: () => {
+                          newPage(context, PlanPage(plan: user.plans[index], user: user,))
+                        },
+                        title: Center(child: Text(user.plans[index].semesterLabel! + ' ' + user.plans[index].year!.toString())),
+                      );
+                  }),
+                );
+              }) 
             ],
           ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => newPage(context, const NewPlan()),
-        tooltip: 'New Plan',
-        child: const Icon(Icons.add),
-      ), 
+      floatingActionButton: Row(
+        children: [
+          SizedBox(width: size.width * 0.1),
+          FloatingActionButton(
+            heroTag: 'add',
+            onPressed: () => newPage(context, NewPlan(user: user)),
+            tooltip: 'New Plan',
+            child: const Icon(Icons.add),
+          ), 
+          SizedBox(width: size.width * 0.12),
+          FloatingActionButton(
+            heroTag: 'delete',
+            onPressed: () async {
+              await user.deletePlans();
+              setState(() {
+                plansFuture = user.loadPlans();
+              });
+            },
+            tooltip: 'Delete Plans',
+            child: const Icon(Icons.delete),
+          ),
+        ],
+      )
     );
   }
 }
